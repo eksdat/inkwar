@@ -17,6 +17,20 @@ var paint: PaintLayer
 var proj: ProjectileSystem
 var fx: Fx
 var drips: InkDrips
+## Guarda do servidor (só existe no servidor): confere movimento e tiros dos clientes.
+var guard: NetGuard
+## Ordem dos jogadores na partida (igual em todas as máquinas). Os tiros viajam com o número da vaga,
+## não com o id de rede: ids de rede passam de 16 milhões e perdem precisão num float de 32 bits.
+var _slots: Array = []
+
+
+func slot_of(pid: int) -> int:
+	return _slots.find(pid)
+
+
+func pid_of_slot(slot: int) -> int:
+	return _slots[slot] if slot >= 0 and slot < _slots.size() else -1
+var _left_early := 0
 var hud = null            # Hud
 var rig = null            # CameraRig
 var players := {}         # pid -> Player
@@ -70,6 +84,8 @@ func setup(r: Array, c: Dictionary) -> void:
 	proj.name = "Shots"
 	proj.game = self
 	add_child(proj)
+	if multiplayer.is_server():
+		guard = NetGuard.new(self)
 	drips = InkDrips.new()
 	drips.game = self
 	add_child(drips)
@@ -81,6 +97,7 @@ func setup(r: Array, c: Dictionary) -> void:
 	add_child(holder)
 	var slot := [0, 0, 0]
 	for inf in roster:
+		_slots.append(int(inf.pid) if inf.has("pid") else 0)
 		var p := Player.new()
 		p.setup(inf, self)
 		holder.add_child(p)
@@ -88,6 +105,7 @@ func setup(r: Array, c: Dictionary) -> void:
 		slot[p.team] += 1
 		p.yaw = atan2(-p.global_position.x, -p.global_position.z)
 		players[p.pid] = p
+		_slots[_slots.size() - 1] = p.pid
 		info[p.pid] = inf
 		stats[p.pid] = {"paint": 0, "rec": 0, "spl": 0, "ast": 0, "def": 0, "out": 0}
 		_hit_by[p.pid] = {}
@@ -286,18 +304,39 @@ func _sync_clock(l: float) -> void:
 func fire_local(_p: Player, specs: PackedFloat32Array) -> void:
 	proj.spawn(specs)
 	if online:
-		_remote_fire.rpc(specs)
+		if multiplayer.is_server():
+			_fire_srv.rpc(specs)
+		else:
+			_fire_up.rpc_id(1, specs)
 
 
+## Cliente -> servidor: o servidor refaz o tiro com os números da arma, limita a cadência,
+## compensa o atraso do atirador e só então repassa para os outros.
 @rpc("any_peer", "call_remote", "reliable", 1)
-func _remote_fire(specs: PackedFloat32Array) -> void:
-	if specs.size() < ProjectileSystem.N:
+func _fire_up(specs: PackedFloat32Array) -> void:
+	if not multiplayer.is_server() or specs.size() < ProjectileSystem.N:
 		return
-	var p = players.get(int(specs[1]))
+	var p = players.get(pid_of_slot(int(specs[1])))
 	if p == null:
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	if sender != 0 and p.get_multiplayer_authority() != sender and sender != 1:
+	if p.get_multiplayer_authority() != sender:
+		return
+	var clean: PackedFloat32Array = guard.sanitize_fire(p, specs, sender) if guard else specs
+	if clean.is_empty():
+		return
+	p.recoil = 1.0
+	proj.spawn(clean, guard.lead_for(sender) if guard else 0.0)
+	_fire_srv.rpc(clean)
+
+
+## Servidor -> todos: desenha o tiro dos outros (quem atirou já desenhou o seu na hora).
+@rpc("any_peer", "call_remote", "reliable", 1)
+func _fire_srv(specs: PackedFloat32Array) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or specs.size() < ProjectileSystem.N:
+		return
+	var p = players.get(pid_of_slot(int(specs[1])))
+	if p == null or p.is_multiplayer_authority():
 		return
 	p.recoil = 1.0
 	proj.spawn(specs)
@@ -334,7 +373,8 @@ var stamps_sent := 0  # contagem para medir o tráfego de tinta nos testes
 
 func queue_stamp(x: float, z: float, r: float, team: int, pid: int, y := NAN) -> void:
 	stamps_sent += 1
-	_stamps.append_array(PackedFloat32Array([x, z, r * GameData.PAINT_MUL, team, pid, y]))
+	# a vaga do jogador, não o id de rede (que perde precisão num float de 32 bits)
+	_stamps.append_array(PackedFloat32Array([x, z, r * GameData.PAINT_MUL, team, slot_of(pid), y]))
 
 
 ## Mancha de tinta no chão. Com "dir" (direção horizontal do tiro), as gotas espirram para a frente
@@ -457,7 +497,7 @@ func _apply_stamps(packed: PackedByteArray, raw: PackedFloat32Array) -> void:
 		var y: float = NAN if yi == -32768 else yi / 100.0
 		var res := paint.stamp(packed.decode_s16(o) / 100.0, packed.decode_s16(o + 2) / 100.0, packed.decode_u8(o + 6) / 50.0, packed.decode_u8(o + 7), y)
 		if raw.size() >= (i + 1) * 6:
-			var st = stats.get(int(raw[i * 6 + 4]))
+			var st = stats.get(pid_of_slot(int(raw[i * 6 + 4])))
 			if st:
 				st.paint += res.x
 				st.rec += res.y
@@ -624,6 +664,8 @@ func _on_respawn(pid: int, pos: Vector3) -> void:
 	if p == null:
 		return
 	p.respawn_at(pos)
+	if guard:
+		guard.reset(pid, pos)
 	fx.ring(pos, GameData.TEAMS[p.team].color)
 
 
@@ -641,6 +683,7 @@ func _to_bot(pid: int) -> void:
 	p.set_multiplayer_authority(1)
 	if multiplayer.is_server():
 		p.brain = BotBrain.new(p, self)
+		_left_early += 1
 	if hud:
 		hud.feed("%s saiu. Um bot entrou no lugar." % p.pname)
 
@@ -687,7 +730,47 @@ func _send_results() -> void:
 	var res := {"counts": paint.counts.duplicate(), "total": paint.total, "rows": rows, "map": int(cfg.map),
 		"mvp": awards.mvp, "mer": awards.mer}
 	Net.match_finished()
+	_write_telemetry(res)
 	_finish.rpc(res)
+
+
+## Telemetria do servidor: uma linha JSON por partida em user://telemetry/partidas.jsonl.
+## Sem nomes, IPs ou contas: só números da partida, para balancear mapas e armas.
+func _write_telemetry(res: Dictionary) -> void:
+	if not multiplayer.is_server():
+		return
+	var weapons := {}
+	var humans := 0
+	for row in res.rows:
+		var wn: String = GameData.WEAPONS[int(row.w)].id
+		weapons[wn] = int(weapons.get(wn, 0)) + 1
+		if not bool(row.bot):
+			humans += 1
+	var counts: Array = res.counts
+	var best := 0
+	for k in 3:
+		if counts[k] > counts[best]:
+			best = k
+	var line := {
+		"v": str(ProjectSettings.get_setting("application/config/version", "")),
+		"t": int(Time.get_unix_time_from_system()),
+		"map": GameData.MAPS[int(cfg.map)].name, "dur": dur, "online": online,
+		"humans": humans, "bots": res.rows.size() - humans, "left_early": _left_early,
+		"counts": counts, "total": res.total, "winner": best, "weapons": weapons,
+		"move_corrections": guard.corrections if guard else 0,
+		"shots_rejected": guard.shots_rejected if guard else 0,
+		"shots_accepted": guard.shots_accepted if guard else 0,
+		"rtt_ms_avg": snappedf(guard.avg_rtt_ms(), 0.1) if guard else 0.0,
+	}
+	DirAccess.make_dir_recursive_absolute("user://telemetry")
+	var path := "user://telemetry/partidas.jsonl"
+	var f := FileAccess.open(path, FileAccess.READ_WRITE) if FileAccess.file_exists(path) else FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.seek_end()
+		f.store_line(JSON.stringify(line))
+		f.close()
+	if Net.dedicated:
+		print("[InkWar] Telemetria: %s" % JSON.stringify(line))
 
 
 @rpc("authority", "call_local", "reliable")

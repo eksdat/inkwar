@@ -34,14 +34,17 @@ func _ready() -> void:
 		_mm.append(mi)
 
 
-func spawn(specs: PackedFloat32Array) -> void:
+## lead: segundos que o tiro já andou quando chegou (compensação do atraso do atirador).
+func spawn(specs: PackedFloat32Array, lead := 0.0) -> void:
 	var i := 0
 	while i + N <= specs.size():
 		var o := Vector3(specs[i + 3], specs[i + 4], specs[i + 5])
 		var v := Vector3(specs[i + 6], specs[i + 7], specs[i + 8])
+		var k := int(specs[i])
+		var start := o + v * lead if k == 0 else o
 		shots.append({
-			"k": int(specs[i]), "pid": int(specs[i + 1]), "team": int(specs[i + 2]),
-			"pos": o, "from": o, "vel": v, "to": v, "life": specs[i + 9], "t": 0.0,
+			"k": k, "pid": game.pid_of_slot(int(specs[i + 1])), "team": int(specs[i + 2]),
+			"pos": start, "from": o, "vel": v, "to": v, "life": specs[i + 9], "t": lead if k < 2 else 0.0,
 			"dmg": specs[i + 10], "splat": specs[i + 11], "trail": specs[i + 12], "tr": specs[i + 13],
 			"tacc": 0.0, "landed": false,
 		})

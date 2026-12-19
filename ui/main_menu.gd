@@ -784,9 +784,9 @@ func _help() -> void:
 	_header("Como jogar")
 	var parts := [
 		["Objetivo", "Três times de quatro. Quando o relógio zera, ganha o time com mais chão pintado. Durante a partida não aparece porcentagem: os ícones do time que está na frente crescem, e quem ficou muito para trás recebe o aviso de perigo."],
-		["Teclado e mouse", "W A S D anda. O mouse mira. Clique esquerdo atira, Q ou botão direito joga a bomba. Shift desliza na tinta do seu time. Espaço pula. Segure Tab para ver o mapa. Esc pausa."],
-		["Controle", "Analógico esquerdo anda e o direito mira. RT atira, RB joga a bomba, LT desliza, A pula. Start pausa."],
-		["Deslizar e subir", "Segure Shift em cima da sua cor: você afunda na tinta, corre bem mais rápido e o tanque enche depressa. Na tinta dos outros ou no chão limpo você fica lento. Deslizando contra uma parede pintada da sua cor, você sobe por ela."],
+		["Teclado e mouse", "W A S D anda. O mouse mira. Clique esquerdo atira, Q ou botão direito joga a bomba. Shift: nadar na tinta do seu time. Espaço pula. Segure Tab para ver o mapa. Esc pausa."],
+		["Controle", "Analógico esquerdo anda e o direito mira. RT atira, RB joga a bomba, LT nada, A pula. Start pausa."],
+		["Nadar e subir", "Segure Shift: você vira uma gota de tinta. Na sua cor, nada bem mais rápido, enche o tanque depressa e some da vista dos outros times (em movimento, só deixa ondinhas). Fora da sua cor, a gota fica lenta e à mostra. Nadando contra uma parede pintada da sua cor, você sobe por ela."],
 		["Tinta", "O tanque nas costas mostra quanto resta. Ele enche quando você para de atirar: em cima da sua cor, três vezes mais rápido, e deslizando nela, mais ainda. A bomba gasta quase metade do tanque."],
 		["Respingado", "Levou tinta demais, volta para a base em 4 segundos sem perder nada. Ninguém de outro time passa pela barreira da sua base."],
 		["Fim da partida", "Aí sim aparece a porcentagem de cada time. MVP é quem mais somou pintura, respingos e assistências. O destaque por mérito vai para quem mais ajudou o time e nunca é o mesmo jogador do MVP."],

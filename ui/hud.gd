@@ -323,7 +323,7 @@ func setup(g) -> void:
 	dead_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dead_box.add_child(dead_t)
 
-	hint_l = UiKit.outlined("Clique atira · Q bomba · Shift desliza e sobe parede pintada · Espaço pula · Tab mapa · Esc pausa", 18, UiKit.LIGHT, UiKit.font_bold, 6)
+	hint_l = UiKit.outlined("Clique atira · Q bomba · Shift nada na sua tinta e sobe parede pintada · Espaço pula · Tab mapa · Esc pausa", 18, UiKit.LIGHT, UiKit.font_bold, 6)
 	hint_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hint_l.position = Vector2(-600, -48)
 	hint_l.custom_minimum_size = Vector2(1200, 0)

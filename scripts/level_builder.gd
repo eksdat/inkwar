@@ -35,6 +35,7 @@ static func build(arena: Node3D, geo: ArenaGeo, paint: PaintLayer, sty: Dictiona
 			tint = Color("d8b98c").srgb_to_linear()
 		_block(b, bi, tops[kind], walls[kind], tint, paint)
 		_collider(body_root, b, bi)
+	_trims(arena, geo)
 	var noise := _noise()
 	for kind in tops:
 		var tm := ShaderMaterial.new()
@@ -102,6 +103,83 @@ static func build(arena: Node3D, geo: ArenaGeo, paint: PaintLayer, sty: Dictiona
 		wi.mesh = walls[kind].commit()
 		wi.material_override = wm
 		arena.add_child(wi)
+
+
+## Acabamento modelado dos blocos (Fase B): quinas, frisos e réguas que não pintam, por cima das
+## laterais lisas que recebem tinta. Dá volume de objeto de verdade sem mexer na tinta nem na colisão.
+static func _trims(arena: Node3D, geo: ArenaGeo) -> void:
+	var parts := {}  # cor -> Array de Transform3D (caixa unitária)
+	var add := func(col: Color, xf: Transform3D) -> void:
+		if not parts.has(col):
+			parts[col] = []
+		parts[col].append(xf)
+	var steel := Color("2b2f36")
+	var steel_light := Color("4a5058")
+	var wood_dark := Color("5a4030")
+	var cap_stone := Color("d9d3c7")
+	var cap_concrete := Color("c9c4ba")
+	for b in geo.blocks:
+		if b.ramp != "" or b.h < 0.45:
+			continue
+		var c3 := Vector3(b.c.x, 0, b.c.y)
+		var ax := Vector3(b.ax.x, 0, b.ax.y)
+		var ay := Vector3(b.ay.x, 0, b.ay.y)
+		var hu: float = b.hu
+		var hv: float = b.hv
+		var h: float = b.h
+		var basis_of := func(size: Vector3) -> Basis:
+			return Basis(ax * size.x, Vector3.UP * size.y, ay * size.z)
+		var corners := [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]
+		match String(b.kind):
+			"container", "crate":
+				var t := 0.11 if b.kind == "container" else 0.08
+				var col: Color = steel if b.kind == "container" else wood_dark
+				for q in corners:
+					var pos: Vector3 = c3 + ax * (hu - t * 0.5 + 0.01) * q.x + ay * (hv - t * 0.5 + 0.01) * q.y + Vector3(0, h * 0.5, 0)
+					add.call(col, Transform3D(basis_of.call(Vector3(t, h + 0.02, t)), pos))
+				# réguas em cima e embaixo, nos quatro lados
+				for y in [h - 0.05, 0.06]:
+					for sgn in [-1.0, 1.0]:
+						add.call(col, Transform3D(basis_of.call(Vector3(t * 0.7, 0.1, hv * 2.0)), c3 + ax * (hu + 0.005) * sgn + Vector3(0, y, 0)))
+						add.call(col, Transform3D(basis_of.call(Vector3(hu * 2.0, 0.1, t * 0.7)), c3 + ay * (hv + 0.005) * sgn + Vector3(0, y, 0)))
+				if b.kind == "container":
+					# portas no lado curto: duas barras de trava verticais e a dobradiça
+					var short_u: bool = hu < hv
+					var face_n: Vector3 = ax if short_u else ay
+					var face_t: Vector3 = ay if short_u else ax
+					var half_w: float = hv if short_u else hu
+					var off: float = (hu if short_u else hv) + 0.03
+					for k in [-0.55, -0.2, 0.2, 0.55]:
+						var bpos: Vector3 = c3 + face_n * off + face_t * half_w * k + Vector3(0, h * 0.5, 0)
+						var bb := Basis(face_t * 0.045, Vector3.UP * (h - 0.3), face_n * 0.045)
+						add.call(steel_light, Transform3D(bb, bpos))
+			"concrete", "stone", "planter":
+				# beiral de cima: pedra mais clara, um pouco para fora, só nas bordas
+				var col2: Color = cap_stone if b.kind != "concrete" else cap_concrete
+				for sgn in [-1.0, 1.0]:
+					add.call(col2, Transform3D(basis_of.call(Vector3(0.09, 0.07, hv * 2.0 + 0.18)), c3 + ax * (hu + 0.045) * sgn + Vector3(0, h - 0.02, 0)))
+					add.call(col2, Transform3D(basis_of.call(Vector3(hu * 2.0 + 0.18, 0.07, 0.09)), c3 + ay * (hv + 0.045) * sgn + Vector3(0, h - 0.02, 0)))
+			"deck":
+				for q in corners:
+					var pos2: Vector3 = c3 + ax * (hu - 0.06) * q.x + ay * (hv - 0.06) * q.y + Vector3(0, h * 0.5, 0)
+					add.call(wood_dark, Transform3D(basis_of.call(Vector3(0.14, h + 0.06, 0.14)), pos2))
+	var box := BoxMesh.new()
+	for col in parts:
+		var arr: Array = parts[col]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = box
+		mm.instance_count = arr.size()
+		for i in arr.size():
+			mm.set_instance_transform(i, arr[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = 0.55 if col == steel or col == steel_light else 0.85
+		m.metallic = 0.35 if col == steel or col == steel_light else 0.0
+		mi.material_override = m
+		arena.add_child(mi)
 
 
 static func _noise() -> NoiseTexture2D:

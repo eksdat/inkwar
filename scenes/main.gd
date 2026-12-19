@@ -213,6 +213,11 @@ func _run_review(dir: String) -> void:
 	get_tree().paused = true
 	var m: Match = match_node
 	var me: Player = m.me
+	if args.has("swim"):
+		# --swim: congela o jogador na forma de nado, para conferir a gota no jogo
+		me.swim_form = true
+		for _i in 12:
+			me._update_swim(0.1, 4.0)
 	var cam := Camera3D.new()
 	m.add_child(cam)
 	var head := me.global_position + Vector3(0, 0.95, 0)

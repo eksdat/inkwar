@@ -68,3 +68,6 @@ Use `independent-verifier` no fim de toda funcionalidade relevante. Quem fez o t
 - Nomes em inglês no código; textos para o jogador em português (preparar para tradução depois).
 - Camadas de física: 1 mundo, 2 jogadores, 3–5 barreiras das equipes.
 - RPCs: `@rpc("authority", ...)` para o que o servidor manda; `any_peer` **sempre** valida `multiplayer.get_remote_sender_id()`.
+
+## Plano
+O que fazer e em que ordem: `docs/ROADMAP.md`. Leia antes de começar qualquer tarefa.

@@ -1,4 +1,4 @@
-# InkWar — protótipo jogável em Godot 4.7 (v0.3.0)
+# InkWar — protótipo jogável em Godot 4.7 (v0.3.2)
 
 Jogo de tiro de tinta em terceira pessoa: **3 equipes de 4 jogadores** disputam quem pinta mais chão em 2 a 4 minutos.
 Ao final aparecem a equipe vencedora, o **MVP** e o **Indicado por mérito**.
@@ -24,12 +24,12 @@ Não é preciso instalar plugins nem pacotes. Os personagens, as animações, as
 | Câmera | Mouse | Analógico direito |
 | Atirar | Botão esquerdo | Gatilho direito (RT/R2) |
 | Bomba de tinta | Botão direito ou Q | Botão de ombro direito (RB/R1) |
-| Deslizar na tinta (e subir parede pintada) | Shift (segurar) | Gatilho esquerdo (LT/L2) |
+| Nadar na tinta (e subir parede pintada) | Shift (segurar) | Gatilho esquerdo (LT/L2) |
 | Pular | Espaço | A / ✕ |
 | Mapa da partida | Tab (segurar) | Back / Share |
 | Pausa | Esc | Start / Options |
 
-Segurando Shift em cima da tinta do seu time, você afunda nela, corre bem mais rápido e o tanque enche depressa. Deslizando contra uma parede pintada da sua cor, você sobe por ela. Na tinta dos outros ou no chão limpo, deslizar deixa você lento.
+Segurando Shift, você vira uma gota de tinta. Na tinta do seu time, nada bem mais rápido, enche o tanque depressa e some da vista dos outros times (em movimento, só aparecem ondinhas). Nadando contra uma parede pintada da sua cor, você sobe por ela. Na tinta dos outros ou no chão limpo, a gota fica lenta e à mostra.
 
 Durante a partida não aparece porcentagem: os ícones do time que está na frente ficam maiores, e o time que ficou muito para trás recebe o aviso "Perigo!". A porcentagem de cada time aparece só no resultado.
 
@@ -55,6 +55,8 @@ Escolha **Online**, digite o IP e a porta de quem criou a sala e clique em **Ent
 Com o Discord aberto, o perfil mostra **Jogando InkWar** com o estado (menu, sala, partida, resultado), o mapa, o time e o tempo de partida. É opcional e pode ser desligado em Opções. Configuração do Application ID e das imagens: [`docs/DISCORD_RICH_PRESENCE.md`](docs/DISCORD_RICH_PRESENCE.md).
 
 ### Servidor dedicado (sem tela)
+Segurança, telemetria e contêiner Docker: [`docs/SERVIDOR_DEDICADO.md`](docs/SERVIDOR_DEDICADO.md).
+
 Útil para deixar uma sala sempre ligada num PC ou num servidor Linux:
 
 ```

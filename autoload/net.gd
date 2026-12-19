@@ -19,6 +19,8 @@ var leader := 1
 var online := false
 var dedicated := false
 var in_match := false
+## Só para testar a guarda do servidor (--cheat-test): o cliente tenta correr 3x e mandar tiro com dano falso.
+var cheat_test := "--cheat-test" in OS.get_cmdline_user_args()
 var status := ""
 
 
@@ -82,6 +84,8 @@ func host(port: int) -> int:
 		status = "Não deu para abrir a sala na porta %d. Ela pode estar em uso; tente outra." % port
 		return err
 	multiplayer.multiplayer_peer = peer
+	# os clientes não falam direto entre si: tudo passa pelo servidor, que confere antes de repassar
+	(multiplayer as SceneMultiplayer).server_relay = false
 	online = true
 	cfg = {"map": Save.data.settings.map, "dur": Save.data.settings.dur, "diff": Save.data.settings.diff}
 	if dedicated:

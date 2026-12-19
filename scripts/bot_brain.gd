@@ -167,6 +167,11 @@ func _decide(D: Dictionary) -> void:
 			if o.team == p.team or not o.alive or o.shield > 0.6 or o.in_own_pad():
 				continue
 			var d := p.global_position.distance_to(o.global_position)
+			# quem nada na própria tinta some de vista: o bot só nota de perto ou pelas ondinhas
+			if o.swim_form and not o.climbing and game.paint.owner_at(o.global_position.x, o.global_position.z) == o.team + 1:
+				var moving := Vector2(o.velocity.x, o.velocity.z).length() > 1.2
+				if d > (6.0 if moving else 2.5):
+					continue
 			if d < bd and (w.kind == "lob" or game.los(p.head_pos(), o.head_pos())):
 				best = o
 				bd = d

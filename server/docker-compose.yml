@@ -1,0 +1,25 @@
+# Três salas do InkWar numa máquina só. Cada sala é um processo e uma porta UDP.
+# Subir:  docker compose -f server/docker-compose.yml up -d --build   (na pasta do projeto)
+# Telemetria das partidas: server/data/salaN/godot/app_userdata/InkWar/telemetry/partidas.jsonl
+services:
+  sala1:
+    build: { context: .., dockerfile: server/Dockerfile }
+    image: inkwar-server
+    environment: { PORT: "24680" }
+    ports: ["24680:24680/udp"]
+    volumes: ["./data/sala1:/data"]
+    restart: unless-stopped
+  sala2:
+    image: inkwar-server
+    depends_on: [sala1]
+    environment: { PORT: "24681" }
+    ports: ["24681:24681/udp"]
+    volumes: ["./data/sala2:/data"]
+    restart: unless-stopped
+  sala3:
+    image: inkwar-server
+    depends_on: [sala1]
+    environment: { PORT: "24682" }
+    ports: ["24682:24682/udp"]
+    volumes: ["./data/sala3:/data"]
+    restart: unless-stopped
