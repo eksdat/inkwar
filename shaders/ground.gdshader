@@ -26,6 +26,8 @@ uniform vec3 accent_a : source_color = vec3(0.85, 0.80, 0.70);  // calçadão: p
 uniform vec3 accent_b : source_color = vec3(0.36, 0.35, 0.34);  // calçadão: pedra escura
 uniform int style = 0;
 uniform bool ring_on = true;  // calçadão em ondas em volta do centro (só no chão da praça)
+uniform float ring_r0 = 3.8;  // raio de dentro e de fora da faixa do calçadão
+uniform float ring_r1 = 8.6;
 uniform bool pattern_on = false;
 uniform float ink_relief = 1.8;   // quanto a borda da tinta inclina a normal (sensação de espessura)
 
@@ -115,6 +117,16 @@ vec3 floor_color(vec2 p, float nz, out float seam_out) {
 		seam_out = 0.0;
 		return base;
 	}
+	if (style == 2) {
+		// gramado: tons de verde em manchas, folhas finas e falhas de terra
+		float blades = texture(noise_tex, p * 1.9).r * 0.6 + texture(noise_tex, p * 5.3).r * 0.4;
+		float patch = smoothstep(0.35, 0.75, texture(noise_tex, p * 0.11).r);
+		base = mix(floor_a, floor_b, patch) * (0.78 + 0.4 * blades);
+		float dirt = smoothstep(0.7, 0.85, texture(noise_tex, p * 0.07 + vec2(0.3, 0.6)).r);
+		base = mix(base, grout, dirt * 0.55);
+		seam_out = 0.0;
+		return base;
+	}
 	if (style == 1) {
 		// deque: tábuas de 0,3 m em fiadas desencontradas, com veio, pregos e madeira desbotada pelo sol
 		float w = 0.3;
@@ -138,14 +150,14 @@ vec3 floor_color(vec2 p, float nz, out float seam_out) {
 		base = mix(floor_a, floor_b, h) * (0.9 + 0.2 * nz);
 		seam = max(1.0 - smoothstep(0.0, 0.025, min(f.x, 1.0 - f.x)), 1.0 - smoothstep(0.0, 0.025, min(f.y, 1.0 - f.y)));
 		float r = length(p);
-		if (ring_on && r > 3.8 && r < 8.6) {
+		if (ring_on && r > ring_r0 && r < ring_r1) {
 			float wave = sin(p.x * 0.9 + sin(p.y * 0.45) * 2.2);
 			float band = smoothstep(-0.12, 0.12, wave);
 			float cb = cobble(p * 7.0);
 			vec3 cal = mix(accent_b, accent_a, band) * (0.88 + 0.18 * hash(floor(p * 7.0)));
 			base = mix(grout * 0.9, cal, cb);
 			seam = 0.0;
-			float rim = min(abs(r - 3.8), abs(r - 8.6));
+			float rim = min(abs(r - ring_r0), abs(r - ring_r1));
 			base = mix(grout, base, smoothstep(0.0, 0.12, rim));
 		}
 		base = mix(base, grout, seam);
@@ -169,6 +181,8 @@ void fragment() {
 	// ---- tinta ----
 	vec2 uv = p / (2.0 * half_size) + 0.5;
 	uv += (texture(noise_tex, p * 0.45).rg - 0.5) * 0.003;
+	// e um tremido fino, menor que um ponto da imagem, para a borda não mostrar degraus
+	uv += (vec2(texture(noise_tex, p * 3.1).r, texture(noise_tex, p * 3.1 + vec2(0.41, 0.13)).r) - 0.5) * (1.7 / paint_px);
 	vec4 pc = ink_at(uv);
 	float a = smoothstep(0.32, 0.58, pc.a);
 	vec3 col = pc.rgb / max(pc.a, 0.001);

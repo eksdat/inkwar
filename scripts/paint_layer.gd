@@ -371,6 +371,22 @@ func wall_stamp(fi: int, s: float, y: float, r: float, team: int) -> void:
 	var ymax: int = f.y0 + int(f.h / WALL_PX) - 1
 	var v := team + 1
 	var col := Color(float(v) / 255.0, 0, 0)
+	if rp >= 4.0:
+		# mancha grande: borda ondulada, como tinta de verdade (a forma depende só da posição,
+		# então sai igual em todas as máquinas)
+		var ph := fmod(s * 13.7 + y * 7.3, TAU)
+		var rmax := rp * 1.3
+		for py in range(maxi(ymin, int(cy - rmax)), mini(ymax, int(cy + rmax)) + 1):
+			var dy2 := py + 0.5 - cy
+			for px in range(maxi(xmin, int(cx - rmax)), mini(xmax, int(cx + rmax)) + 1):
+				var dx2 := px + 0.5 - cx
+				var a := atan2(dy2, dx2)
+				var rr := rp * (1.0 + 0.16 * sin(a * 5.0 + ph) + 0.09 * sin(a * 9.0 + ph * 1.7) + 0.05 * sin(a * 14.0 + ph * 0.6))
+				if dx2 * dx2 + dy2 * dy2 <= rr * rr:
+					wall_img.set_pixel(px, py, col)
+					_wall[py * WALL_W + px] = v
+		_wall_dirty = true
+		return
 	for py in range(maxi(ymin, int(cy - rp)), mini(ymax, int(cy + rp)) + 1):
 		var dy := py + 0.5 - cy
 		var hw := rp * rp - dy * dy

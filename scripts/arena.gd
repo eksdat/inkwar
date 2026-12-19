@@ -15,7 +15,11 @@ var wall_mats: Array[ShaderMaterial] = []
 var top_mats: Array[ShaderMaterial] = []
 
 
+var map_style := ""
+
+
 func build(map_def: Dictionary, paint: PaintLayer, quality: int, pattern_on: bool) -> void:
+	map_style = String(map_def.style)
 	geo = ArenaGeo.new(map_def)
 	paint_ref = paint
 	paint.setup(geo)
@@ -80,30 +84,43 @@ func _level_dressing() -> void:
 	var ships: Array[PackedScene] = [load("res://assets/props/pirate/ship-large.glb"), load("res://assets/props/pirate/ship-medium.glb")]
 	var row: PackedScene = load("res://assets/props/pirate/boat-row-small.glb")
 	var flag: PackedScene = load("res://assets/props/pirate/flag-high.glb")
+	var palms: Array[PackedScene] = [load("res://assets/props/pirate/palm-straight.glb"), load("res://assets/props/pirate/palm-bend.glb")]
 	var cmap: Texture2D = load("res://assets/props/pirate/Textures/colormap.png")
-	var base_u: float = LevelOrla.SPAWN_U
-	var base_h: float = LevelOrla.SPAWN_H
+	var lvl = geo.level_script
+	var base_u: float = lvl.SPAWN_U
+	var base_h: float = lvl.SPAWN_H
+	var edge: float = float(lvl.OUTLINE[lvl.OUTLINE.size() - 1][1])
 	for k in 3:
 		var a: float = GameData.base_ang(k)
 		var dir := Vector2(cos(a), sin(a))
 		var side := Vector2(-dir.y, dir.x)
-		# barco na divisa (60 graus depois da base), comprido acompanhando a borda do cais
 		var b := a + PI / 3.0
 		var bd := Vector2(cos(b), sin(b))
-		var ship: Node3D = ships[k % 2].instantiate()
-		ship.position = Vector3(bd.x, 0, bd.y) * 35.5 + Vector3(0, -2.2, 0)
-		ship.rotation.y = -b
-		add_child(ship)
-		# botes atrás da base, um de cada lado
-		for sgn in [-1.0, 1.0]:
-			var q: Vector2 = dir * 43.0 + side * 9.0 * sgn
-			var boat: Node3D = row.instantiate()
-			boat.position = Vector3(q.x, -1.75, q.y)
-			boat.rotation.y = a + 0.5 * sgn
-			add_child(boat)
+		if map_style == "porto":
+			# barco na divisa entre dois times e botes atrás da base
+			var ship: Node3D = ships[k % 2].instantiate()
+			ship.position = Vector3(bd.x, 0, bd.y) * (edge + 4.5) + Vector3(0, -2.2, 0)
+			ship.rotation.y = -b
+			add_child(ship)
+			for sgn in [-1.0, 1.0]:
+				var q: Vector2 = dir * (base_u + 8.5) + side * 9.0 * sgn
+				var boat: Node3D = row.instantiate()
+				boat.position = Vector3(q.x, -1.75, q.y)
+				boat.rotation.y = a + 0.5 * sgn
+				add_child(boat)
+		else:
+			# coqueiros do lado de fora da borda, entre as bases
+			for off in [-0.42, 0.0, 0.42]:
+				var pa: float = b + float(off)
+				var r := edge + 2.2
+				var palm: Node3D = palms[(k + absi(int(float(off) * 10.0))) % 2].instantiate()
+				palm.position = Vector3(cos(pa) * r, -0.2, sin(pa) * r)
+				palm.rotation.y = pa * 3.0
+				palm.scale = Vector3.ONE * (1.6 if map_style == "jardim" else 1.3)
+				add_child(palm)
 		# bandeiras do time nos cantos do fundo da base
 		for sgn in [-1.0, 1.0]:
-			var q2: Vector2 = dir * (base_u + 3.5) + side * 6.1 * sgn
+			var q2: Vector2 = dir * (base_u + 3.4) + side * 5.6 * sgn
 			var f: Node3D = flag.instantiate()
 			f.position = Vector3(q2.x, base_h, q2.y)
 			f.rotation.y = -a + PI / 2.0
@@ -116,6 +133,12 @@ func _level_dressing() -> void:
 			fm.set_shader_parameter("body", Color("5a5148"))
 			for mi in f.find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = fm
+	if map_style == "praca":
+		# jatos de água no alto da fonte
+		var top := Node3D.new()
+		top.position = Vector3(0, 3.0 - 1.25, 0)
+		add_child(top)
+		_fountain_spray(top, 1.0)
 
 
 func _environment(quality: int) -> void:
@@ -188,7 +211,11 @@ func _ground(sty: Dictionary, paint: PaintLayer, pattern_on: bool) -> void:
 	ground_mat.set_shader_parameter("floor_b", sty.floor_b)
 	ground_mat.set_shader_parameter("grout", sty.grout)
 	ground_mat.set_shader_parameter("style", sty.style)
-	ground_mat.set_shader_parameter("ring_on", geo.shape != "level")
+	ground_mat.set_shader_parameter("ring_on", geo.shape != "level" or map_style == "praca")
+	if geo.shape == "level" and map_style == "praca":
+		# calçadão em ondas numa faixa larga em volta da fonte
+		ground_mat.set_shader_parameter("ring_r0", 7.6)
+		ground_mat.set_shader_parameter("ring_r1", 15.5)
 	ground_mat.set_shader_parameter("pattern_on", pattern_on)
 	ground_mat.set_shader_parameter("team_b", GameData.TEAMS[1].color)
 	ground_mat.set_shader_parameter("team_c", GameData.TEAMS[2].color)

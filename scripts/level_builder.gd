@@ -6,8 +6,8 @@ extends RefCounted
 
 ## Cores de contêiner: tons foscos, longe das cores dos três times.
 const CONTAINER_COLORS := [Color("d9822b"), Color("dcb13c"), Color("e9e5dc"), Color("4d7d84"), Color("8c8f94"), Color("8a4f2e")]
-const TOP_STYLE := {"deck": 1, "base": 1, "crate": 1, "container": 3, "concrete": 0, "metal": 4}
-const WALL_KIND := {"container": 0, "concrete": 1, "deck": 2, "crate": 2, "base": 3, "metal": 4}
+const TOP_STYLE := {"deck": 1, "base": 1, "crate": 1, "container": 3, "concrete": 0, "metal": 4, "planter": 2, "hedge": 2, "stone": 0}
+const WALL_KIND := {"container": 0, "concrete": 1, "deck": 2, "crate": 2, "base": 3, "metal": 4, "hedge": 5, "planter": 6, "stone": 6}
 
 
 static func build(arena: Node3D, geo: ArenaGeo, paint: PaintLayer, sty: Dictionary, pattern_on: bool) -> void:
@@ -62,6 +62,20 @@ static func build(arena: Node3D, geo: ArenaGeo, paint: PaintLayer, sty: Dictiona
 				tm.set_shader_parameter("floor_a", Color("8a7660"))
 				tm.set_shader_parameter("floor_b", Color("776350"))
 				tm.set_shader_parameter("grout", Color("3e352c"))
+			"planter":
+				# grama escura e puxada para o azul, para a tinta verde-limão do Mangue se destacar
+				tm.set_shader_parameter("floor_a", Color("3f5f48"))
+				tm.set_shader_parameter("floor_b", Color("4f6d50"))
+				tm.set_shader_parameter("grout", Color("6b5236"))
+			"hedge":
+				tm.set_shader_parameter("floor_a", Color("2f4d3a"))
+				tm.set_shader_parameter("floor_b", Color("3b5a42"))
+				tm.set_shader_parameter("grout", Color("2e4a22"))
+			"stone":
+				tm.set_shader_parameter("floor_a", Color("c9c2b6"))
+				tm.set_shader_parameter("floor_b", Color("bdb5a8"))
+				tm.set_shader_parameter("grout", Color("8f887c"))
+				tm.set_shader_parameter("ring_on", false)
 			"crate":
 				tm.set_shader_parameter("floor_a", Color("a8865c"))
 				tm.set_shader_parameter("floor_b", Color("98774f"))
@@ -82,7 +96,7 @@ static func build(arena: Node3D, geo: ArenaGeo, paint: PaintLayer, sty: Dictiona
 		wm.set_shader_parameter("kind", WALL_KIND.get(kind, 1))
 		for k in 3:
 			wm.set_shader_parameter(["team_a", "team_b", "team_c"][k], GameData.TEAMS[k].color)
-		var bc := {"container": Color(0.82, 0.82, 0.82), "concrete": Color("b9b3a8"), "deck": sty.wall, "crate": Color("a8865c"), "base": Color("4a4c52"), "metal": Color("3b3d44")}
+		var bc := {"container": Color(0.82, 0.82, 0.82), "concrete": Color("b9b3a8"), "deck": Color("6f5b49"), "crate": Color("a8865c"), "base": Color("4a4c52"), "metal": Color("3b3d44"), "hedge": Color("35573f"), "planter": Color("b8ae9c"), "stone": Color("c2baac")}
 		wm.set_shader_parameter("base_color", bc.get(kind, Color("9a948a")))
 		var wi := MeshInstance3D.new()
 		wi.mesh = walls[kind].commit()

@@ -231,7 +231,11 @@ func _home() -> void:
 		grid.add_child(b)
 	var bottom := UiKit.hbox(14)
 	content.add_child(bottom)
-	var quit := UiKit.button("Sair do jogo", func() -> void: get_tree().quit(), false, 17)
+	var quit_game := func() -> void:
+		# avisa os nós de que o jogo vai fechar (é o mesmo aviso do X da janela), depois fecha
+		get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		get_tree().quit()
+	var quit := UiKit.button("Sair do jogo", quit_game, false, 17)
 	quit.custom_minimum_size = Vector2(170, 44)
 	bottom.add_child(quit)
 	var r: Dictionary = Save.data.rec
@@ -747,10 +751,13 @@ func _options() -> void:
 		s.quality = i
 		save_apply.call()))
 	content.add_child(UiKit.small("Baixa desliga sombras. Alta liga sombras, oclusão de ambiente e brilho. Vale a partir da próxima partida."))
-	_section("Acessibilidade")
+	_section("Jogadores")
 	add_toggle.call("Mostrar nomes sobre os jogadores", "names", "")
+	_section("Acessibilidade")
 	add_toggle.call("Efeitos e tremor de câmera", "fx", "Respingos voando e câmera tremendo ao levar tinta.")
 	add_toggle.call("Texturas por time", "tex", "Listras na tinta da Brasa e bolinhas na do Mangue. Ajuda quem tem daltonismo. Vale a partir da próxima partida.")
+	_section("Discord")
+	add_toggle.call("Mostrar no Discord o que estou jogando", "discord", "Aparece no seu perfil: menu, sala, partida ou resultado, com mapa, time e número de jogadores. Nunca vai IP, nome de outros jogadores nem dados da sua conta. Precisa do Discord aberto no computador.")
 	var row := UiKit.hbox(10)
 	content.add_child(row)
 	row.add_child(UiKit.button("Restaurar opções padrão", func() -> void:

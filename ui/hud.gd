@@ -95,6 +95,29 @@ class TeamIcons extends Control:
 			draw_string(f, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiKit.ACCENT)
 
 
+## Mancha de tinta escura atrás do relógio, com borda na cor do time.
+class TimerSplat extends Control:
+	var color := Color.WHITE
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var rx := size.x * 0.5
+		var ry := size.y * 0.5
+		var ink := Color(0.07, 0.065, 0.09, 0.92)
+		var outer := PackedVector2Array()
+		var inner := PackedVector2Array()
+		for i in 40:
+			var a := TAU * i / 40.0
+			var w := 1.0 + 0.07 * sin(a * 5.0 + 0.8) + 0.04 * sin(a * 9.0 + 2.1)
+			var d := Vector2(cos(a) * rx, sin(a) * ry) * w
+			outer.append(c + d * 1.0 + d.normalized() * 4.0)
+			inner.append(c + d * 0.94)
+		draw_colored_polygon(outer, color)
+		draw_colored_polygon(inner, ink)
+		for q in [Vector2(rx * 1.08, ry * 0.55), Vector2(-rx * 1.1, -ry * 0.35), Vector2(rx * 0.6, ry * 1.12)]:
+			draw_circle(c + q, 5.0, color)
+
+
 class InkArc extends Control:
 	var frac := 1.0
 	var bomb := 0.45
@@ -208,13 +231,20 @@ func setup(g) -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
 	timer_pill = PanelContainer.new()
-	timer_pill.add_theme_stylebox_override("panel", UiKit.sb(Color(0.08, 0.075, 0.1, 0.85), 22, 3, Color(0, 0, 0), 18))
+	timer_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var splat_bg := TimerSplat.new()
+	splat_bg.color = tc
+	splat_bg.show_behind_parent = true
+	splat_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	splat_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	timer_pill.add_child(splat_bg)
 	timer_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	timer_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(timer_pill)
 	timer_l = UiKit.outlined("3:00", 44, UiKit.LIGHT, null, 0)
 	timer_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	timer_l.custom_minimum_size = Vector2(130, 0)
+	timer_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	timer_l.custom_minimum_size = Vector2(170, 70)
 	timer_pill.add_child(timer_l)
 	var row := UiKit.hbox(26)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -500,6 +530,15 @@ func big(t: String, c: Color, dur: float) -> void:
 	big_l.add_theme_color_override("font_color", c)
 	big_l.visible = true
 	_big_t = dur
+	# entra grande e meio torto e assenta, como um carimbo
+	big_l.pivot_offset = big_l.size * 0.5
+	big_l.scale = Vector2(1.7, 1.7)
+	big_l.rotation = deg_to_rad(-6.0)
+	big_l.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(big_l, "scale", Vector2.ONE, 0.28)
+	tw.tween_property(big_l, "rotation", deg_to_rad(-2.0), 0.28)
+	tw.tween_property(big_l, "modulate:a", 1.0, 0.12)
 
 
 func toast(t: String) -> void:

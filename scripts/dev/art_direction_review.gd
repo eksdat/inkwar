@@ -75,6 +75,19 @@ func _paint_samples() -> void:
 	for fi in paint.faces.size():
 		for i in 4:
 			paint.wall_stamp(fi, rng.randf_range(-1.0, 1.0), rng.randf_range(0.2, 1.8), rng.randf_range(0.2, 0.45), i % 3)
+	# escorridos: tinta descendo das manchas e da borda de cima de cada parede
+	var drips := InkDrips.new()
+	drips.game = {"paint": paint}
+	for fi in paint.faces.size():
+		var f: Dictionary = paint.faces[fi]
+		var d := PackedFloat32Array()
+		for i in 3:
+			var top: float = f.h - 0.04 if i == 0 else rng.randf_range(0.8, f.h - 0.1)
+			d.append_array([fi, rng.randf_range(-f.w * 0.4, f.w * 0.4), top, rng.randf_range(0.05, 0.09), rng.randf_range(0.4, top - 0.05), i % 3])
+		drips.add_batch(d)
+	for _i in 200:
+		drips._process(1.0 / 30.0)
+	drips.free()
 	paint.tex.update(paint.img)
 	paint.wall_tex.update(paint.wall_img)
 
@@ -146,4 +159,22 @@ func _capture_all(out: String) -> void:
 		for _j in 3:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, SHOTS[i][0]])
+	# close de uma lateral de contêiner com escorridos (o maior contêiner do setor do time 0)
+	var best := -1
+	var area := 0.0
+	for fi in paint.faces.size():
+		var f: Dictionary = paint.faces[fi]
+		var b: Dictionary = arena.geo.blocks[f.b]
+		if b.kind == "container" and (f.c as Vector2).y < -8.0 and f.w * f.h > area:
+			area = f.w * f.h
+			best = fi
+	if best >= 0:
+		var f2: Dictionary = paint.faces[best]
+		var c3 := Vector3(f2.c.x, 1.2, f2.c.y)
+		var n3 := Vector3(f2.n.x, 0, f2.n.y)
+		cam.fov = 55.0
+		cam.global_transform = Transform3D(Basis.looking_at(-n3 + Vector3(0, -0.05, 0), Vector3.UP), c3 + n3 * 4.0 + Vector3(0, 0.3, 0))
+		for _j in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/lab_7_escorrido.png" % out)
 	get_tree().quit()

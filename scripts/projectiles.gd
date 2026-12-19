@@ -109,7 +109,7 @@ func _step_shot(s: Dictionary, delta: float, space: PhysicsDirectSpaceState3D, a
 		if auth:
 			var floor_hit: bool = hit.normal.y > 0.5
 			if floor_hit:
-				game.queue_splat(p.x, p.z, s.splat, team, s.pid, p.y)
+				game.queue_splat(p.x, p.z, s.splat, team, s.pid, p.y, Vector2(s.vel.x, s.vel.z).normalized())
 			else:
 				_wall_hit(hit, team, s)
 		game.fx.burst(p, col, 3, 1.8, 2.0)
@@ -130,7 +130,7 @@ func _wall_hit(hit: Dictionary, team: int, s: Dictionary) -> void:
 	var fi: int = game.paint.face_for_hit(bi, hit.normal)
 	if fi >= 0:
 		var fc: Vector2 = game.paint.face_coords(fi, p)
-		game.queue_wall(fi, fc.x, fc.y, s.splat * 0.8, team)
+		game.queue_wall(fi, fc.x, fc.y, s.splat * 0.8, team, s.pid)
 	var below := p + (hit.normal as Vector3) * 0.3
 	var fy: float = game.paint.surface_height(below.x, below.z)
 	if p.y - fy < 1.2:

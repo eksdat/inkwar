@@ -130,23 +130,19 @@ const DURS := [120, 180, 240]
 
 ## Arenas com simetria de três lados: os obstáculos de "sector" se repetem a cada 120 graus.
 const MAPS := [
-	{"name": "Praça das Fontes", "desc": "Praça redonda com uma fonte no meio.",
-		"shape": "circle", "R": 17.0, "spawn_r": 14.6, "style": "praca",
-		"center": [{"r": 0.0, "a": 0.0, "s": 2.0}],
-		"sector": [{"r": 8.25, "a": 0.0, "s": 1.0}, {"r": 11.875, "a": 0.36, "s": 0.7}, {"r": 11.875, "a": -0.36, "s": 0.7}, {"r": 7.5, "a": 1.047, "s": 1.15}, {"r": 13.875, "a": 1.047, "s": 1.0}]},
+	{"name": "Praça das Fontes", "desc": "Praça redonda de calçadão, com uma fonte de três andares no meio.",
+		"shape": "level", "level": "praca", "R": 37.5, "spawn_r": 32.0, "style": "praca", "center": [], "sector": []},
 	{"name": "Orla do Cais", "desc": "Cais de Porto Matiz: contêineres, rampas e mirantes.",
 		"shape": "level", "level": "orla", "R": 40.5, "spawn_r": 34.6, "style": "porto", "center": [], "sector": []},
-	{"name": "Jardim Suspenso", "desc": "Três ilhas ligadas por passarelas entre as árvores.",
-		"shape": "lobes", "R": 8.375, "lobe_d": 11.75, "lobe_r": 7.5, "spawn_r": 15.5, "style": "jardim",
-		"center": [{"r": 0.0, "a": 0.0, "s": 1.45}, {"r": 5.0, "a": 1.047, "s": 0.9}],
-		"sector": [{"r": 7.3, "a": 0.42, "s": 0.85}, {"r": 7.3, "a": -0.42, "s": 0.85}, {"r": 10.5, "a": 0.0, "s": 0.75}, {"r": 14.375, "a": 0.36, "s": 0.7}, {"r": 14.375, "a": -0.36, "s": 0.7}]},
+	{"name": "Jardim Suspenso", "desc": "Terraços de grama ligados por pontes de madeira e cercas vivas.",
+		"shape": "level", "level": "jardim", "R": 39.0, "spawn_r": 33.0, "style": "jardim", "center": [], "sector": []},
 ]
 
 const STYLES := {
 	# Paleta de cenário (saturação até 35%): nenhuma cor de time aparece no cenário.
-	"praca": {"floor_a": Color("a49e95"), "floor_b": Color("98928a"), "grout": Color("6d6862"), "wall": Color("b9b2a6"), "trim": Color("e3dccf"), "skirt": Color("7d776f"), "style": 0},
+	"praca": {"floor_a": Color("c4beb3"), "floor_b": Color("b8b2a6"), "grout": Color("8a857b"), "wall": Color("b9b2a6"), "trim": Color("e3dccf"), "skirt": Color("7d776f"), "style": 0},
 	"porto": {"floor_a": Color("b3ada2"), "floor_b": Color("a7a196"), "grout": Color("857f75"), "wall": Color("6f5b49"), "trim": Color("d8cfc0"), "skirt": Color("4d4038"), "style": 0},
-	"jardim": {"floor_a": Color("8a8f73"), "floor_b": Color("7d8461"), "grout": Color("5c6148"), "wall": Color("8a8f73"), "trim": Color("d8cbb3"), "skirt": Color("6b5a48"), "style": 2},
+	"jardim": {"floor_a": Color("cdbf9f"), "floor_b": Color("c1b292"), "grout": Color("9a8b6c"), "wall": Color("8a8f73"), "trim": Color("d8cbb3"), "skirt": Color("6b5a48"), "style": 0},
 }
 
 func base_ang(k: int) -> float:

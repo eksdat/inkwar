@@ -16,6 +16,7 @@ var arena: Arena
 var paint: PaintLayer
 var proj: ProjectileSystem
 var fx: Fx
+var drips: InkDrips
 var hud = null            # Hud
 var rig = null            # CameraRig
 var players := {}         # pid -> Player
@@ -32,6 +33,7 @@ var count_t := 0.0
 var stats := {}
 var _stamps := PackedFloat32Array()
 var _wstamps := PackedFloat32Array()
+var _drips_q := PackedFloat32Array()
 var _ready_peers := {}
 var _wait_t := 0.0
 var _clock_t := 0.0
@@ -68,6 +70,9 @@ func setup(r: Array, c: Dictionary) -> void:
 	proj.name = "Shots"
 	proj.game = self
 	add_child(proj)
+	drips = InkDrips.new()
+	drips.game = self
+	add_child(drips)
 	fx = Fx.new()
 	fx.name = "Fx"
 	add_child(fx)
@@ -332,19 +337,71 @@ func queue_stamp(x: float, z: float, r: float, team: int, pid: int, y := NAN) ->
 	_stamps.append_array(PackedFloat32Array([x, z, r * GameData.PAINT_MUL, team, pid, y]))
 
 
-func queue_splat(x: float, z: float, r: float, team: int, pid: int, y := NAN) -> void:
+## Mancha de tinta no chão. Com "dir" (direção horizontal do tiro), as gotas espirram para a frente
+## e deixam um risco, como tinta que chega com velocidade. Perto da borda de cima de um bloco,
+## parte da tinta escorre pela lateral.
+func queue_splat(x: float, z: float, r: float, team: int, pid: int, y := NAN, dir := Vector2.ZERO) -> void:
 	queue_stamp(x, z, r, team, pid, y)
-	for i in 3:
-		var a := randf() * TAU
-		var d := r * randf_range(0.55, 1.1)
-		queue_stamp(x + cos(a) * d, z + sin(a) * d, r * randf_range(0.25, 0.45), team, pid, y)
+	if dir.length() > 0.1:
+		var base := dir.angle()
+		for i in 3:
+			var a := base + randf_range(-0.65, 0.65)
+			var d := r * randf_range(0.7, 1.5)
+			queue_stamp(x + cos(a) * d, z + sin(a) * d, r * randf_range(0.22, 0.4), team, pid, y)
+		# risco na direção do tiro
+		var u := dir.normalized()
+		queue_stamp(x + u.x * r * 1.25, z + u.y * r * 1.25, r * 0.38, team, pid, y)
+		queue_stamp(x + u.x * r * 1.8, z + u.y * r * 1.8, r * 0.24, team, pid, y)
+	else:
+		for i in 3:
+			var a := randf() * TAU
+			var d := r * randf_range(0.55, 1.1)
+			queue_stamp(x + cos(a) * d, z + sin(a) * d, r * randf_range(0.25, 0.45), team, pid, y)
+	if not is_nan(y) and y > 0.45:
+		_edge_drips(x, z, r * GameData.PAINT_MUL, team, pid)
+
+
+## Tinta que caiu perto da borda de cima de um bloco escorre pela lateral (até 2 escorridos).
+func _edge_drips(x: float, z: float, reach: float, team: int, pid: int) -> void:
+	var bi: int = geo.block_at(x, z)
+	if bi < 0:
+		return
+	var n := 0
+	for side in 4:
+		var fi: int = paint.face_of.get("%d:%d" % [bi, side], -1)
+		if fi < 0:
+			continue
+		var f: Dictionary = paint.faces[fi]
+		var rel := Vector2(x, z) - (f.c as Vector2)
+		var dn := rel.dot(f.n)  # 0 na borda, negativo para dentro do topo
+		if dn < -reach * 0.9:
+			continue
+		var sx := clampf(rel.dot(f.t) + randf_range(-0.4, 0.4) * reach, -f.w * 0.5 + 0.08, f.w * 0.5 - 0.08)
+		var top: float = f.h - 0.04
+		queue_drip(fi, sx, top, randf_range(0.05, 0.09), randf_range(0.35, 1.3) * minf(1.0, top), team, pid)
+		n += 1
+		if n >= 2:
+			return
+
+
+## Escorrido numa parede (servidor). Se chegar ao chão, deixa uma poça pequena lá embaixo.
+func queue_drip(fi: int, s: float, y_top: float, w: float, length: float, team: int, pid: int) -> void:
+	if fi < 0 or y_top < 0.15:
+		return
+	length = clampf(length, 0.1, y_top - 0.02)
+	_drips_q.append_array(PackedFloat32Array([fi, s, y_top, w, length, team]))
+	if length >= y_top - 0.08:
+		drips.schedule_puddle(fi, s, y_top, length, team, pid)
 
 
 ## Tinta numa parede (lado fi do atlas), em coordenadas da parede: s ao longo, y de altura.
-func queue_wall(fi: int, s: float, y: float, r: float, team: int) -> void:
+func queue_wall(fi: int, s: float, y: float, r: float, team: int, pid := -1) -> void:
 	if fi < 0:
 		return
 	r *= GameData.PAINT_MUL
+	# a tinta que bate na parede escorre um pouco para baixo
+	if randf() < 0.85:
+		queue_drip(fi, s + randf_range(-0.3, 0.3) * r, y - r * 0.2, clampf(r * 0.16, 0.045, 0.09), randf_range(0.35, 1.5), team, pid)
 	_wstamps.append_array(PackedFloat32Array([fi, s, y, r, team]))
 	for i in 2:
 		var a := randf() * TAU
@@ -364,6 +421,10 @@ func _flush_stamps() -> void:
 		var wd := _wstamps
 		_wstamps = PackedFloat32Array()
 		_wall_batch.rpc(wd)
+	if not _drips_q.is_empty():
+		var dd := _drips_q
+		_drips_q = PackedFloat32Array()
+		_drip_batch.rpc(dd)
 
 
 ## Gotas de tinta em 8 bytes cada (antes eram 24): x, z e altura em centímetros (int16),
@@ -405,6 +466,11 @@ func _apply_stamps(packed: PackedByteArray, raw: PackedFloat32Array) -> void:
 @rpc("authority", "call_remote", "reliable", 2)
 func _paint_batch(packed: PackedByteArray) -> void:
 	_apply_stamps(packed, PackedFloat32Array())
+
+
+@rpc("authority", "call_local", "reliable", 2)
+func _drip_batch(data: PackedFloat32Array) -> void:
+	drips.add_batch(data)
 
 
 @rpc("authority", "call_local", "reliable", 2)

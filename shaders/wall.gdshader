@@ -72,6 +72,21 @@ void fragment() {
 		base = mix(vec3(0.14, 0.15, 0.17), vec3(0.42, 0.44, 0.48), bar);
 		rough = 0.5;
 		metal = 0.6;
+	} else if (kind == 5) {
+		// cerca viva: folhagem em tufos, mais escura embaixo
+		float leaf = texture(noise_tex, st * vec2(2.3, 2.3)).r * 0.55 + texture(noise_tex, st * 6.1).r * 0.45;
+		base *= (0.62 + 0.62 * leaf) * mix(0.75, 1.05, smoothstep(0.0, 1.2, st.y));
+		rough = 0.95;
+	} else if (kind == 6) {
+		// pedra: blocos de granito de 0,6 x 0,3 m em fiadas desencontradas
+		float row = floor(st.y / 0.3);
+		float col2 = floor(st.x / 0.6 + row * 0.5);
+		vec2 f = vec2(fract(st.x / 0.6 + row * 0.5), fract(st.y / 0.3));
+		float h = fract(sin(dot(vec2(row, col2), vec2(12.9898, 78.233))) * 43758.5453);
+		float joint = max(1.0 - smoothstep(0.0, 0.03, min(f.x, 1.0 - f.x)), 1.0 - smoothstep(0.0, 0.06, min(f.y, 1.0 - f.y)));
+		base *= (0.84 + 0.22 * h) * (0.9 + 0.2 * nz);
+		base = mix(base, base * 0.55, joint);
+		rough = 0.9;
 	} else {
 		base *= 0.85 + 0.2 * nz;
 		rough = 0.55;
@@ -82,7 +97,10 @@ void fragment() {
 	float a = 0.0;
 	vec3 ink = vec3(0.0);
 	if (UV2.x >= 0.0) {
-		vec4 pc = ink_at(UV2);
+		// borda orgânica: desloca a leitura em menos de um ponto do atlas, com ruído,
+		// para a borda da tinta não mostrar os degraus da grade
+		vec2 wj = vec2(texture(noise_tex, st * 2.7).r, texture(noise_tex, st * 2.7 + vec2(0.37, 0.71)).r) - 0.5;
+		vec4 pc = ink_at(UV2 + wj * (1.7 / atlas_px));
 		a = smoothstep(0.32, 0.58, pc.a);
 		ink = (pc.rgb / max(pc.a, 0.001)) * (0.94 + 0.08 * nz);
 	}

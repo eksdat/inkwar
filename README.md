@@ -1,4 +1,4 @@
-# InkWar — protótipo jogável em Godot 4.7 (v0.2.2)
+# InkWar — protótipo jogável em Godot 4.7 (v0.3.0)
 
 Jogo de tiro de tinta em terceira pessoa: **3 equipes de 4 jogadores** disputam quem pinta mais chão em 2 a 4 minutos.
 Ao final aparecem a equipe vencedora, o **MVP** e o **Indicado por mérito**.
@@ -51,6 +51,9 @@ Escolha **Online**, digite o IP e a porta de quem criou a sala e clique em **Ent
 - **Tailscale ou ZeroTier** também servem: criam uma rede privada e mostram um IP para usar no jogo.
 - **Alternativa:** abra (encaminhe) a porta **UDP 24680** no roteador de quem cria a sala e passe o IP público.
 
+### Discord
+Com o Discord aberto, o perfil mostra **Jogando InkWar** com o estado (menu, sala, partida, resultado), o mapa, o time e o tempo de partida. É opcional e pode ser desligado em Opções. Configuração do Application ID e das imagens: [`docs/DISCORD_RICH_PRESENCE.md`](docs/DISCORD_RICH_PRESENCE.md).
+
 ### Servidor dedicado (sem tela)
 Útil para deixar uma sala sempre ligada num PC ou num servidor Linux:
 
@@ -73,6 +76,7 @@ Tudo vai depois de `--`:
 | `--bot` | o seu jogador passa a ser controlado por um bot, e o jogo fecha depois do resultado |
 | `--review=PASTA [--map=1]` | joga 30 s com bots e salva as 7 capturas padrão de direção de arte (precisa de tela, não use `--headless`) |
 | `--menushot=PASTA` | salva uma captura de cada tela do menu e fecha |
+| `--presence-tour` | passa por todos os estados do Rich Presence e fecha (use com `tools/fake_discord.py`) |
 
 Exemplo de teste em rede na mesma máquina, com um servidor e dois clientes-robô:
 
@@ -198,16 +202,19 @@ O projeto usa o renderizador *Forward+*. Para PCs muito fracos, troque para *Com
 | Rolo, trincha e balde | `tools/blender/build_tools.py` | do projeto |
 | Barcos, botes e bandeiras do cais | Kenney, Pirate Kit | CC0 |
 | Fonte dos títulos | Titan One | SIL OFL 1.1 |
+| Rich Presence do Discord | Discord Rich Presence (pure GDScript), SlayHorizon, em `addons/discord_rich_presence/` | MIT |
 
 Os corpos de base são genéricos. Um personagem com cara própria do InkWar (rosto, proporções, roupas modeladas à mão) precisa ser feito no Blender por um artista; os scripts em `tools/blender/` mostram como os arquivos `.glb` atuais foram montados e servem de ponto de partida.
 
-Só a **Orla do Cais** foi refeita nesta versão (três faixas por time, alturas, contêineres, rampas, barcos). A Praça das Fontes e o Jardim Suspenso ainda usam o formato antigo e serão refeitos no mesmo padrão depois da aprovação deste.
+Os três mapas usam o formato com alturas (`scripts/levels/`): **Praça das Fontes** (calçadão em ondas, fonte de três andares no meio, canteiros, banca de jornal, terraços de granito), **Orla do Cais** (contêineres, rampas, barcos) e **Jardim Suspenso** (terraços de grama, pontes de madeira, cercas vivas). Cada time tem um corredor do meio e dois flancos, com paredes que dá para escalar pintando.
+
+A tinta escorre pelas paredes: tiro que bate numa parede escorre para baixo, e tinta que cai perto da borda de um bloco escorre pela lateral. Quando o escorrido chega ao chão, deixa uma poça. Tiros que batem no chão espirram para a frente, na direção em que vieram.
 
 ## 9. O que falta para lançar
 
 | Área | O que precisa |
 |---|---|
-| Arte | personagem próprio modelado por artista (os atuais usam corpos genéricos CC0), refazer os outros dois mapas no padrão da Orla do Cais, efeitos de tinta mais ricos |
+| Arte | personagem próprio modelado por artista (os atuais usam corpos genéricos CC0), efeitos de tinta mais ricos (ondas, brilho de tinta fresca), mapas testados com pessoas |
 | Som | música, efeitos gravados e mixagem |
 | Jogo | playtests com crianças e adultos, balanceamento das armas por dados, tutorial interativo |
 | Rede | servidor com autoridade também sobre o movimento (antitrapaça), previsão no cliente, compensação de latência, servidores dedicados na nuvem, matchmaking, reconexão |

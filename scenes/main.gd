@@ -9,6 +9,7 @@ extends Node
 ##   --bot                        o seu jogador é controlado por um bot (para testes)
 ##   --review=PASTA [--map=1]     direção de arte: partida solo com bot e as 7 capturas padrão
 ##   --menushot=PASTA             salva uma captura de cada tela do menu e fecha
+##   --presence-tour              passa por todos os estados do Rich Presence (use com tools/fake_discord.py)
 
 var ui: CanvasLayer
 var menu: MainMenu
@@ -25,7 +26,7 @@ func _ready() -> void:
 	ui.name = "UI"
 	add_child(ui)
 	args = _parse_args()
-	if args.has("autotest") or args.has("bot") or args.has("server") or args.has("review") or args.has("menushot"):
+	if args.has("autotest") or args.has("bot") or args.has("server") or args.has("review") or args.has("menushot") or args.has("presence-tour"):
 		Save.use_ephemeral()
 	Net.match_started.connect(_on_match_started)
 	Net.session_ended.connect(_on_session_ended)
@@ -44,6 +45,8 @@ func _ready() -> void:
 	_show_menu("home")
 	if args.has("menushot"):
 		_run_menushot(str(args.menushot))
+	if args.has("presence-tour"):
+		_run_presence_tour()
 	if args.has("join"):
 		var parts := str(args.join).split(":")
 		var port2 := int(parts[1]) if parts.size() > 1 else Net.DEFAULT_PORT
@@ -117,7 +120,7 @@ func _on_match_started(roster: Array, cfg: Dictionary) -> void:
 	add_child(match_node)
 	match_node.setup(roster, cfg)
 	match_node.finished.connect(_on_finished)
-	if (args.has("autotest") or args.has("bot") or args.has("review")) and match_node.me:
+	if (args.has("autotest") or args.has("bot") or args.has("review") or args.has("presence-tour")) and match_node.me:
 		match_node.me.is_bot = true
 		match_node.me.brain = BotBrain.new(match_node.me, match_node)
 	if args.has("review"):
@@ -289,3 +292,57 @@ func _run_menushot(dir: String) -> void:
 		i += 1
 	print("[InkWar] Capturas do menu salvas em %s" % dir)
 	get_tree().quit()
+
+
+## --presence-tour: passa por todos os estados que o Rich Presence mostra (menu, opções, partida
+## solo, resultado, sala, partida online, resultado) e fecha como o botão "Sair do jogo".
+## As pausas são em tempo real, maiores que o intervalo mínimo entre envios ao Discord.
+func _run_presence_tour() -> void:
+	print("[InkWar] Tour: menu")
+	await _tour_wait(5.0)
+	print("[InkWar] Tour: opções")
+	menu.show_screen("options")
+	await _tour_wait(4.5)
+	print("[InkWar] Tour: opção do Discord desligada e ligada de novo")
+	Save.data.settings.discord = false
+	await _tour_wait(4.0)
+	Save.data.settings.discord = true
+	await _tour_wait(5.0)
+	print("[InkWar] Tour: personagem")
+	menu.show_screen("char")
+	await _tour_wait(4.5)
+	print("[InkWar] Tour: partida solo")
+	Net.start_solo()
+	Net.cfg.dur = 15
+	Net.cfg.map = 1
+	Net.request_start()
+	await _tour_until_results()
+	print("[InkWar] Tour: resultado solo")
+	await _tour_wait(5.0)
+	results.done.emit()
+	await _tour_wait(4.5)
+	print("[InkWar] Tour: sala")
+	if Net.host(24790) != OK:
+		print("[InkWar] Tour: não abriu a sala")
+	await _tour_wait(5.0)
+	print("[InkWar] Tour: partida online")
+	Net.cfg.dur = 15
+	Net.cfg.map = 0
+	Net.request_start()
+	await _tour_until_results()
+	print("[InkWar] Tour: resultado online")
+	await _tour_wait(5.0)
+	print("[InkWar] Tour: saindo")
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	get_tree().quit()
+
+
+func _tour_wait(sec: float) -> void:
+	await get_tree().create_timer(sec, true, false, true).timeout
+
+
+func _tour_until_results() -> void:
+	var waited := 0.0
+	while results == null and waited < 400.0:
+		await _tour_wait(0.5)
+		waited += 0.5

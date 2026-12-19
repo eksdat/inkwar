@@ -44,8 +44,13 @@ func _init(map_def: Dictionary) -> void:
 			circles.append({"x": cos(a) * m.lobe_d, "z": sin(a) * m.lobe_d, "r": m.lobe_r})
 
 
+## Script do traçado do mapa (LevelOrla, LevelPraca ou LevelJardim).
+var level_script = null
+
+
 func _init_level() -> void:
-	var lv = LevelOrla
+	var lv = {"orla": LevelOrla, "praca": LevelPraca, "jardim": LevelJardim}.get(String(m.get("level", "orla")), LevelOrla)
+	level_script = lv
 	var sb: Array = lv.sector_blocks()
 	for k in 3:
 		var a := GameData.base_ang(k)
