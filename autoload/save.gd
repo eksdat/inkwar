@@ -11,7 +11,7 @@ const DEFAULTS := {
 		"map": 0, "dur": 180, "diff": 1,
 		"sens": 1.0, "invert_y": false, "fov": 72.0, "volume": 0.8,
 		"fullscreen": false, "quality": 2, "names": true, "fx": true, "tex": false,
-		"last_ip": "127.0.0.1", "port": 24680,
+		"last_ip": "", "port": 24680,
 	},
 	"rec": {"m": 0, "w": 0, "mvp": 0, "mer": 0},
 }

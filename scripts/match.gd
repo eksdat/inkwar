@@ -324,8 +324,12 @@ func player_on_segment(a: Vector3, b: Vector3, team: int, r: float):
 # ---------------- tinta ----------------
 
 ## y = altura em que a tinta bateu (NAN = a superfície embaixo do ponto).
+var stamps_sent := 0  # contagem para medir o tráfego de tinta nos testes
+
+
 func queue_stamp(x: float, z: float, r: float, team: int, pid: int, y := NAN) -> void:
-	_stamps.append_array(PackedFloat32Array([x, z, r, team, pid, y]))
+	stamps_sent += 1
+	_stamps.append_array(PackedFloat32Array([x, z, r * GameData.PAINT_MUL, team, pid, y]))
 
 
 func queue_splat(x: float, z: float, r: float, team: int, pid: int, y := NAN) -> void:
@@ -340,6 +344,7 @@ func queue_splat(x: float, z: float, r: float, team: int, pid: int, y := NAN) ->
 func queue_wall(fi: int, s: float, y: float, r: float, team: int) -> void:
 	if fi < 0:
 		return
+	r *= GameData.PAINT_MUL
 	_wstamps.append_array(PackedFloat32Array([fi, s, y, r, team]))
 	for i in 2:
 		var a := randf() * TAU
@@ -351,25 +356,55 @@ func _flush_stamps() -> void:
 	if not _stamps.is_empty():
 		var data := _stamps
 		_stamps = PackedFloat32Array()
-		_paint_batch.rpc(data)
+		# o servidor aplica a mesma versão compactada que manda aos clientes, então todos pintam igual
+		var packed := _pack_stamps(data)
+		_apply_stamps(packed, data)
+		_paint_batch.rpc(packed)
 	if not _wstamps.is_empty():
 		var wd := _wstamps
 		_wstamps = PackedFloat32Array()
 		_wall_batch.rpc(wd)
 
 
-@rpc("authority", "call_local", "reliable", 2)
-func _paint_batch(data: PackedFloat32Array) -> void:
-	var server := multiplayer.is_server()
-	var i := 0
-	while i + 6 <= data.size():
-		var res := paint.stamp(data[i], data[i + 1], data[i + 2], int(data[i + 3]), data[i + 5])
-		if server:
-			var st = stats.get(int(data[i + 4]))
+## Gotas de tinta em 8 bytes cada (antes eram 24): x, z e altura em centímetros (int16),
+## raio em unidades de 2 cm (uint8) e time (uint8). O jogador que pintou não viaja: só o servidor
+## precisa dele, para a pontuação. Sem altura conhecida, a altura vai como -32768.
+const STAMP_BYTES := 8
+
+
+static func _pack_stamps(data: PackedFloat32Array) -> PackedByteArray:
+	var n := data.size() / 6
+	var out := PackedByteArray()
+	out.resize(n * STAMP_BYTES)
+	for i in n:
+		var o := i * STAMP_BYTES
+		var y: float = data[i * 6 + 5]
+		out.encode_s16(o, clampi(roundi(data[i * 6] * 100.0), -32767, 32767))
+		out.encode_s16(o + 2, clampi(roundi(data[i * 6 + 1] * 100.0), -32767, 32767))
+		out.encode_s16(o + 4, -32768 if is_nan(y) else clampi(roundi(y * 100.0), -32767, 32767))
+		out.encode_u8(o + 6, clampi(roundi(data[i * 6 + 2] * 50.0), 1, 255))
+		out.encode_u8(o + 7, clampi(int(data[i * 6 + 3]), 0, 2))
+	return out
+
+
+## Aplica as gotas. "raw" (só no servidor) traz os dados originais, de onde sai quem pintou.
+func _apply_stamps(packed: PackedByteArray, raw: PackedFloat32Array) -> void:
+	var n := packed.size() / STAMP_BYTES
+	for i in n:
+		var o := i * STAMP_BYTES
+		var yi := packed.decode_s16(o + 4)
+		var y: float = NAN if yi == -32768 else yi / 100.0
+		var res := paint.stamp(packed.decode_s16(o) / 100.0, packed.decode_s16(o + 2) / 100.0, packed.decode_u8(o + 6) / 50.0, packed.decode_u8(o + 7), y)
+		if raw.size() >= (i + 1) * 6:
+			var st = stats.get(int(raw[i * 6 + 4]))
 			if st:
 				st.paint += res.x
 				st.rec += res.y
-		i += 6
+
+
+@rpc("authority", "call_remote", "reliable", 2)
+func _paint_batch(packed: PackedByteArray) -> void:
+	_apply_stamps(packed, PackedFloat32Array())
 
 
 @rpc("authority", "call_local", "reliable", 2)

@@ -22,7 +22,19 @@ var in_match := false
 var status := ""
 
 
+## Versão do jogo usada no aperto de mão: quem tiver versão diferente da sala é recusado com aviso,
+## antes de qualquer RPC (versões diferentes podem ter RPCs diferentes e dessincronizar a partida).
+var game_version := str(ProjectSettings.get_setting("application/config/version", "0"))
+
+
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--fake-version="):  # só para testar a recusa por versão
+			game_version = a.substr(15)
+	var sm := multiplayer as SceneMultiplayer
+	sm.auth_callback = _on_auth
+	sm.auth_timeout = 6.0
+	sm.peer_authenticating.connect(_on_peer_authenticating)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -105,6 +117,7 @@ func leave(reason := "") -> void:
 	online = false
 	_reset()
 	if reason != "":
+		print("[InkWar] %s" % reason)
 		session_ended.emit(reason)
 
 
@@ -112,6 +125,33 @@ func _close_peer() -> void:
 	var p := multiplayer.multiplayer_peer
 	if p and not (p is OfflineMultiplayerPeer):
 		p.close()
+
+
+# ---------- aperto de mão (versão) ----------
+
+func _on_peer_authenticating(id: int) -> void:
+	# o cliente se apresenta; o servidor espera
+	if not multiplayer.is_server() and id == 1:
+		(multiplayer as SceneMultiplayer).send_auth(1, ("INKWAR|" + game_version).to_utf8_buffer())
+
+
+func _on_auth(id: int, data: PackedByteArray) -> void:
+	var sm := multiplayer as SceneMultiplayer
+	var msg := data.get_string_from_utf8()
+	if multiplayer.is_server():
+		if msg == "INKWAR|" + game_version:
+			sm.send_auth(id, ("OK|" + game_version).to_utf8_buffer())
+			sm.complete_auth(id)
+		else:
+			var theirs := msg.trim_prefix("INKWAR|") if msg.begins_with("INKWAR|") else "?"
+			sm.send_auth(id, ("VER|" + game_version).to_utf8_buffer())
+			print("[InkWar] Recusado: jogador com a versão %s (a sala é %s)." % [theirs, game_version])
+			# o cliente sai sozinho ao ler o aviso; se não sair, o tempo do aperto de mão (auth_timeout) derruba
+	elif id == 1:
+		if msg.begins_with("OK|"):
+			sm.complete_auth(1)
+		elif msg.begins_with("VER|"):
+			leave("A sala está na versão %s e o seu jogo na %s. Baixe a versão mais nova do repositório e tente de novo." % [msg.trim_prefix("VER|"), game_version])
 
 
 # ---------- eventos de conexão ----------

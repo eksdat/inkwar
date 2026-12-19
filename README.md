@@ -1,4 +1,4 @@
-# InkWar — protótipo jogável em Godot 4.7 (v0.2.0)
+# InkWar — protótipo jogável em Godot 4.7 (v0.2.2)
 
 Jogo de tiro de tinta em terceira pessoa: **3 equipes de 4 jogadores** disputam quem pinta mais chão em 2 a 4 minutos.
 Ao final aparecem a equipe vencedora, o **MVP** e o **Indicado por mérito**.
@@ -36,18 +36,19 @@ Durante a partida não aparece porcentagem: os ícones do time que está na fren
 ## 3. Modos de jogo
 
 ### Sozinho, contra bots
-No menu, escolha **Jogar solo (com bots)**, depois o mapa, a duração e a dificuldade dos bots. Os outros 11 lugares são preenchidos por bots.
+No menu, escolha **Jogar**, depois o mapa, a duração e o nível dos bots. Os outros 11 lugares são preenchidos por bots.
 
 ### Online: criar uma sala
-1. No menu, escolha **Jogar online com amigos** e depois **Criar sala**. A porta padrão é **24680** (UDP).
+1. No menu, escolha **Online** e depois **Criar sala**. A porta padrão é **24680** (UDP).
 2. A tela mostra os IPs locais do computador. Passe um deles para os amigos.
 3. Quem criou a sala é o **líder**: escolhe mapa e duração e aperta **Começar partida**. Os lugares vazios viram bots.
 
 ### Online: entrar numa sala
-Escolha **Jogar online com amigos**, digite `IP:porta` (exemplo: `192.168.0.15:24680`) e clique em **Entrar**.
+Escolha **Online**, digite o IP e a porta de quem criou a sala e clique em **Entrar**. Todos precisam estar na mesma versão do jogo; quem estiver com outra é recusado com um aviso dizendo qual baixar.
 
 ### Pela internet (fora da sua rede)
-- **Mais fácil:** todos instalam o **Tailscale** ou o **ZeroTier**, que criam uma rede privada. Depois, use o IP que eles mostram.
+- **Radmin VPN (Windows):** passo a passo em [`docs/JOGAR_COM_AMIGOS.md`](docs/JOGAR_COM_AMIGOS.md).
+- **Tailscale ou ZeroTier** também servem: criam uma rede privada e mostram um IP para usar no jogo.
 - **Alternativa:** abra (encaminhe) a porta **UDP 24680** no roteador de quem cria a sala e passe o IP público.
 
 ### Servidor dedicado (sem tela)

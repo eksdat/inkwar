@@ -333,7 +333,7 @@ func _solo() -> void:
 func _online() -> void:
 	var s: Dictionary = Save.data.settings
 	_header("Jogar online")
-	content.add_child(UiKit.label("Uma pessoa cria a sala e os outros entram pelo endereço dela. Vagas que sobrarem são preenchidas por bots.", 18, UiKit.MUTE))
+	content.add_child(UiKit.label("Uma pessoa cria a sala e os outros entram pelo endereço dela. As vagas que sobrarem ficam com bots.", 18, UiKit.MUTE))
 	if Net.status != "":
 		var st := UiKit.label(Net.status, 18, Color("17161c"), UiKit.font_bold)
 		st.add_theme_stylebox_override("normal", UiKit.sb(UiKit.YELLOW, 12, 0, Color.TRANSPARENT, 14))
@@ -362,7 +362,8 @@ func _online() -> void:
 	hrow.add_child(hb)
 	var ips := local_ips()
 	if ips.size() > 0:
-		content.add_child(UiKit.small("Seu endereço na rede local: %s. Para jogar pela internet, o anfitrião precisa liberar a porta no roteador ou usar uma rede virtual como Tailscale ou ZeroTier." % ", ".join(ips)))
+		content.add_child(UiKit.small("Endereços deste computador: %s. Pelo Radmin VPN, passe para os amigos o IP que aparece ao lado do seu nome na janela do Radmin (ele também está nesta lista)." % ", ".join(ips)))
+	content.add_child(UiKit.small("Todos precisam estar na mesma versão do jogo (%s). Quem estiver com outra versão é recusado com aviso." % Net.game_version))
 	_section("Entrar numa sala")
 	var jrow := UiKit.hbox(10)
 	content.add_child(jrow)

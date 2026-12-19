@@ -131,6 +131,8 @@ func _on_finished(res: Dictionary) -> void:
 			match_node.queue_free()
 			match_node = null
 		return
+	if args.has("autotest") and match_node:
+		print("[InkWar] Gotas de tinta enviadas: %d (%.0f por segundo)" % [match_node.stamps_sent, match_node.stamps_sent / maxf(1.0, float(match_node.dur))])
 	await get_tree().process_frame
 	_clear()
 	results = ResultsScreen.new()
@@ -144,6 +146,11 @@ func _on_finished(res: Dictionary) -> void:
 		await get_tree().create_timer(wait_s).timeout
 		_screenshot("resultado")
 		print("[InkWar] Teste: partida terminou. Pontos por time: %s" % str(res.counts))
+		var tot := maxf(1.0, float(res.total))
+		var cov := 0.0
+		for c in res.counts:
+			cov += float(c)
+		print("[InkWar] Mapa pintado: %.1f%% (por time: %.1f%%, %.1f%%, %.1f%%)" % [100.0 * cov / tot, 100.0 * res.counts[0] / tot, 100.0 * res.counts[1] / tot, 100.0 * res.counts[2] / tot])
 		get_tree().quit()
 
 

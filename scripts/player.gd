@@ -368,7 +368,7 @@ func _fire_pellets() -> void:
 			rng *= randf_range(0.92, 1.02)
 		var d := _aim_dir(a, randf_range(-0.02, 0.02))
 		var v: Vector3 = d * float(w.speed)
-		specs.append_array([0, pid, team, m.x, m.y, m.z, v.x, v.y, v.z, rng / float(w.speed), w.dmg, w.splat, w.trail, 0.16, 0])
+		specs.append_array([0, pid, team, m.x, m.y, m.z, v.x, v.y, v.z, rng / float(w.speed), w.dmg, w.splat, w.trail, GameData.TRAIL_R, 0])
 	recoil = 1.0
 	game.fire_local(self, specs)
 	if is_local_human():
@@ -384,7 +384,7 @@ func _fire_charge() -> void:
 	var m := muzzle()
 	var v := _aim_dir(0.0) * float(w.speed)
 	var rng: float = float(w.range) * (0.45 + 0.55 * c)
-	var specs := PackedFloat32Array([0, pid, team, m.x, m.y, m.z, v.x, v.y, v.z, rng / float(w.speed), round(35.0 + 65.0 * c), w.splat, w.trail, 0.22 if c > 0.95 else 0.18, 0])
+	var specs := PackedFloat32Array([0, pid, team, m.x, m.y, m.z, v.x, v.y, v.z, rng / float(w.speed), round(35.0 + 65.0 * c), w.splat, w.trail, GameData.TRAIL_R_CHARGE if c > 0.95 else GameData.TRAIL_R, 0])
 	recoil = 1.4
 	game.fire_local(self, specs)
 	if is_local_human():

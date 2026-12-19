@@ -80,6 +80,16 @@ const WEAPONS := [
 ]
 
 ## Bomba de tinta: arma secundária de todos (botão direito ou Q).
+## Cobertura de tinta: multiplica o raio de toda tinta que cai (tiro, rastro, rolo, balão, bomba, respingo).
+## Não mexe no raio de dano. Vale igual para todas as armas, então o equilíbrio entre elas não muda.
+const PAINT_MUL := 1.6
+## Distância entre as gotas do rastro dos tiros, em relação ao valor "trail" de cada arma.
+## Menor = rastro contínuo (antes saía pontilhado).
+const TRAIL_GAP := 0.55
+## Raio-base das gotas do rastro (antes de PAINT_MUL): tiro normal e tiro carregado.
+const TRAIL_R := 0.22
+const TRAIL_R_CHARGE := 0.28
+
 const BOMB := {"cost_pct": 0.45, "speed": 11.0, "up": 4.5, "radius": 1.9, "dmg": 70.0, "fuse": 0.55}
 
 const MODS := [

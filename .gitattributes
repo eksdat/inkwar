@@ -1,23 +1,14 @@
 # Texto com quebra de linha LF em todo sistema.
 * text=auto eol=lf
 
-# Arquivos binários grandes de arte e áudio ficam no Git LFS.
-# Quem clonar precisa do Git LFS instalado (https://git-lfs.com).
-*.blend filter=lfs diff=lfs merge=lfs -text
-*.glb filter=lfs diff=lfs merge=lfs -text
-*.fbx filter=lfs diff=lfs merge=lfs -text
-*.psd filter=lfs diff=lfs merge=lfs -text
-*.kra filter=lfs diff=lfs merge=lfs -text
-*.exr filter=lfs diff=lfs merge=lfs -text
-*.png filter=lfs diff=lfs merge=lfs -text
-*.jpg filter=lfs diff=lfs merge=lfs -text
-*.wav filter=lfs diff=lfs merge=lfs -text
-*.ogg filter=lfs diff=lfs merge=lfs -text
-*.mp4 filter=lfs diff=lfs merge=lfs -text
-
-# Arquivos pequenos que já estão no projeto ficam fora do LFS.
-*.svg -text
+# Binários ficam no Git normal, sem Git LFS: a arte toda tem cerca de 13 MB, nenhum arquivo passa
+# de 5 MB, e assim o botão "Code > Download ZIP" do GitHub entrega os modelos de verdade
+# (com LFS, o ZIP viria com arquivos de texto no lugar dos modelos e o Godot não abriria).
+# Se um dia entrarem arquivos grandes (.blend, vídeo, música), vale reavaliar o LFS só para eles.
+*.glb binary
+*.png binary
+*.jpg binary
+*.wav binary
+*.ogg binary
 *.woff2 binary
-
-# O complemento de testes (GUT) fica fora do LFS, como veio do autor.
-addons/** !filter !diff !merge
+*.svg -text

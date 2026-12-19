@@ -86,8 +86,9 @@ func _step_shot(s: Dictionary, delta: float, space: PhysicsDirectSpaceState3D, a
 	var col: Color = GameData.TEAMS[team].color
 	if auth and s.trail > 0.0:
 		s.tacc += from.distance_to(to)
-		while s.tacc >= s.trail:
-			s.tacc -= s.trail
+		var gap: float = s.trail * GameData.TRAIL_GAP
+		while s.tacc >= gap:
+			s.tacc -= gap
 			var floor_y: float = game.paint.surface_height(to.x, to.z)
 			if to.y - floor_y < 2.2:
 				game.queue_stamp(to.x, to.z, s.tr, team, s.pid, floor_y)
