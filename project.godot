@@ -1,0 +1,50 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="InkWar"
+config/description="Jogo de tinta 3D: três times de quatro jogadores disputam quem pinta mais chão."
+config/version="0.1.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.svg"
+
+[autoload]
+
+GameData="*res://autoload/game_data.gd"
+Save="*res://autoload/save.gd"
+Sfx="*res://autoload/sfx.gd"
+Net="*res://autoload/net.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=true
+
+[layer_names]
+
+3d_physics/layer_1="mundo"
+3d_physics/layer_2="jogadores"
+3d_physics/layer_3="barreira_mare"
+3d_physics/layer_4="barreira_brasa"
+3d_physics/layer_5="barreira_solar"
+
+[rendering]
+
+renderer/rendering_method.mobile="gl_compatibility"
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+anti_aliasing/quality/msaa_3d=2
